@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Underwater Image Restoration</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="progress" id="progress"></div>
+
+  <header class="topbar">
+    <a class="brand" href="/" id="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      Underwater Image Restoration
+    </a>
+    <nav class="topbar-actions">
+      <button class="btn btn-ghost" id="paramsBtn" type="button">Parameters</button>
+      <button class="btn" id="newBtn" type="button" hidden>New image</button>
+    </nav>
+  </header>
+
+  <!-- Landing / upload -->
+  <main id="landing" class="landing">
+    <div class="landing-inner">
+      <p class="eyebrow">Digital Image Processing · Course project</p>
+      <h1>Restoring shallow-water images</h1>
+      <p class="lede">Upload an underwater photo to see every step of the pipeline.</p>
+
+      <label class="dropzone" id="dropzone" for="fileInput">
+        <input type="file" id="fileInput" accept="image/*" hidden>
+        <svg class="dz-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"
+                fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="dz-title">Drop an underwater image here</span>
+        <span class="dz-sub">or <u>browse</u> · PNG, JPG, BMP, TIFF</span>
+      </label>
+
+      <section class="samples" id="samplesSection" hidden>
+        <h2 class="samples-title">Or try a sample from UIEB</h2>
+        <div class="samples-grid" id="samples"></div>
+      </section>
+
+      <p class="authors">Aryan Agrawal · Vishesh Singhal · Chaitanya Mahendra Soni</p>
+    </div>
+  </main>
+
+  <!-- Loading -->
+  <div class="loading" id="loading" hidden>
+    <div class="spinner" aria-hidden="true"></div>
+    <p>Running pipeline… <span id="elapsed">0.0</span> s</p>
+  </div>
+
+  <!-- Results: scrolling walkthrough -->
+  <div class="results" id="results" hidden>
+    <aside class="rail">
+      <ol id="rail"></ol>
+      <p class="rail-hint">Use ← → or PgUp / PgDn to step through</p>
+      <p class="rail-time" id="railTime"></p>
+    </aside>
+    <div class="steps" id="steps"></div>
+  </div>
+
+  <!-- Parameters drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <h2>Parameters</h2>
+      <button class="icon-btn" id="drawerClose" type="button" aria-label="Close">×</button>
+    </div>
+    <form id="paramsForm" class="params">
+      <fieldset>
+        <legend>General</legend>
+        <label>Max image side (px)
+          <input type="number" name="max_side" value="1024" min="0" max="4096" step="64">
+          <small>Large photos are downscaled for speed. 0 = full size.</small>
+        </label>
+        <label class="check">
+          <input type="checkbox" name="red_compensation" checked> Red channel compensation
+        </label>
+      </fieldset>
+      <fieldset>
+        <legend>Transmission &amp; recovery</legend>
+        <label>UDCP patch size
+          <input type="number" name="patch" value="15" min="3" max="61" step="2">
+        </label>
+        <label>Lower bound t₀
+          <input type="number" name="t0" value="0.1" min="0.01" max="0.9" step="0.01">
+        </label>
+      </fieldset>
+      <div class="drawer-actions">
+        <button class="btn btn-ghost" type="reset">Reset</button>
+        <button class="btn" type="submit" id="rerunBtn">Apply</button>
+      </div>
+    </form>
+  </aside>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox" hidden>
+    <img alt="" id="lightboxImg">
+    <p id="lightboxCap"></p>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
