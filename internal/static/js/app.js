@@ -194,10 +194,31 @@
     wrap.append(compareBlock("Before / after", step.compare,
       step.compare_alt ? { label: ["Input vs final", "Proposal vs ours"], data: step.compare_alt } : null,
       "slider"));
+    if (step.metrics) wrap.append(renderMetrics(step.metrics));
     wrap.append(h("div", { class: "final-actions" },
       h("a", { class: "btn", href: step.download, download: "restored.png" }, "Download result (PNG)"),
       h("button", { class: "btn btn-ghost", type: "button", onclick: () => window.scrollTo({ top: 0 }) }, "Back to top")));
     return wrap;
+  }
+
+  /** SNR (or similar) scores: one bar per method, ours highlighted. */
+  function renderMetrics(m) {
+    const vals = m.items.map(i => i.value);
+    const max = Math.max(...vals, 0) || 1;
+    const fmt = v => `${v.toFixed(2)} ${m.unit}`;
+    const sign = m.delta >= 0 ? "+" : "−";
+    return h("div", { class: "metrics" },
+      h("div", { class: "compare-bar" },
+        h("span", { class: "compare-title" }, m.title),
+        h("span", { class: "metrics-delta" + (m.delta >= 0 ? " up" : " down") },
+          `${sign}${Math.abs(m.delta).toFixed(2)} ${m.unit} vs original method`)),
+      h("div", { class: "metric-rows" }, m.items.map(i =>
+        h("div", { class: "metric-row" + (i.ours ? " ours" : "") },
+          h("span", { class: "metric-label" }, i.label),
+          h("div", { class: "metric-track" },
+            h("div", { class: "metric-bar", style: `width: ${Math.max(0, i.value) / max * 100}%` })),
+          h("span", { class: "metric-value" }, fmt(i.value))))),
+      h("p", { class: "metrics-note" }, m.note));
   }
 
   function figure(img) {

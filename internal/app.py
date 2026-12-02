@@ -19,6 +19,7 @@ BASE = Path(__file__).resolve().parent
 # Sample images (UIEB subset). Override with the SAMPLES_DIR environment variable.
 SAMPLES_DIR = Path(os.environ.get("SAMPLES_DIR", BASE.parent / "datasets" / "underwater"))
 RAW_DIR = SAMPLES_DIR / "raw-890"
+REF_DIR = SAMPLES_DIR / "reference-890"
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp"}
 
 app = Flask(__name__)
@@ -36,6 +37,17 @@ def _sample_path(directory: Path, name: str) -> Path:
     if name not in _sample_names():
         abort(404)
     return directory / name
+
+
+def _reference_for(name: str):
+    """Reference image for a sample (or an upload with the same file name), if one exists."""
+    path = REF_DIR / Path(name).name
+    if not name or not path.is_file():
+        return None
+    try:
+        return decode_rgb01(path.read_bytes())
+    except ValueError:
+        return None
 
 
 @app.get("/")
@@ -69,6 +81,7 @@ def process():
         params = Params.from_form(request.form)
         if "image" in request.files and request.files["image"].filename:
             data = request.files["image"].read()
+            name = request.files["image"].filename
         elif request.form.get("sample"):
             name = request.form["sample"]
             data = _sample_path(RAW_DIR, name).read_bytes()
@@ -76,7 +89,7 @@ def process():
             return jsonify(error="No image was provided."), 400
 
         img = decode_rgb01(data)
-        return jsonify(run_pipeline(img, params))
+        return jsonify(run_pipeline(img, params, reference=_reference_for(name)))
     except HTTPException:
         raise
     except ValueError as e:

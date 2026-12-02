@@ -9,6 +9,7 @@ from .background_light import (BLUR_RADII, blur_map_stages, draw_quadtree,
                                estimate_background_light)
 from .color_compensation import compensate_red
 from .corrections import apply_bright_region_correction
+from .metrics import match_size, snr_db
 from .recovery import clipping_stats, recover_scene_radiance
 from .transmission import estimate_transmission_udcp, relative_depth
 from .utils import limit_size
@@ -50,7 +51,8 @@ def _fmt3(v):
     return "(" + ", ".join(f"{x:.3f}" for x in v) + ")"
 
 
-def run_pipeline(original, params: Params | None = None):
+def run_pipeline(original, params: Params | None = None, reference=None):
+    """`reference` (optional, RGB in [0, 1]) enables the SNR comparison on the final step."""
     p = params or Params()
     timings = {}
     clock = time.perf_counter
@@ -193,6 +195,19 @@ def run_pipeline(original, params: Params | None = None):
     ))
 
     # 8 - final ---------------------------------------------------------------
+    metrics = None
+    if reference is not None:
+        ref = match_size(reference, img)
+        snr_in, snr_base, snr_ours = (snr_db(ref, x) for x in (img, J_base, J_final))
+        metrics = dict(
+            title="SNR against the reference image",
+            unit="dB",
+            items=[{"label": "Input", "value": round(snr_in, 2)},
+                   {"label": "Original method", "value": round(snr_base, 2)},
+                   {"label": "Our method", "value": round(snr_ours, 2), "ours": True}],
+            delta=round(snr_ours - snr_base, 2),
+            note="SNR = 10·log₁₀(Σ ref² / Σ (ref − out)²). Higher means closer to the reference.",
+        )
     final_src = E(viz.photo(J_final), quality=95)
     steps.append(dict(
         id="final", title="Final restored image",
@@ -203,6 +218,7 @@ def run_pipeline(original, params: Params | None = None):
         compare_alt={"left": _img(E(viz.photo(J_base)), "Proposal pipeline"),
                      "right": _img(final_src, "With our correction")},
         download=viz.encode_png(viz.photo(J_final)),
+        metrics=metrics,
         stats=[{"label": "Mean RGB in", "value": _fmt3(means)},
                {"label": "Mean RGB out", "value": _fmt3(J_final.reshape(-1, 3).mean(0))}],
     ))
